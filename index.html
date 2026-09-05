@@ -108,6 +108,16 @@
 </div>
 
 <script type="module">
+// ПАМЯТЬ БРАУЗЕРА — ТОЛЬКО СВОЯ. Все пульты живут на одном домене
+// maxgerasimenko1998-ops.github.io, а localStorage общий на домен, а не на папку.
+// Поэтому пульты воровали друг у друга мозг и контекст дня: 29.08 и 05.09 пульт
+// съёмки подхватывал ID УЛИЧНОГО мозга, записанный уличным пультом, и весь
+// день говорил не тем Людвигом. Теперь каждый ключ с префиксом этого пульта.
+// Ключ ElevenLabs один на аккаунт — он намеренно общий.
+const NS='efir:';
+const LS={ get:k=>localStorage.getItem(k==='xiKey'?k:NS+k),
+            set:(k,v)=>localStorage.setItem(k==='xiKey'?k:NS+k,v),
+            del:k=>localStorage.removeItem(k==='xiKey'?k:NS+k) };
 // Версия прибита намеренно — см. index.html, тот же довод.
 import { Conversation } from 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.18.0/+esm';
 
@@ -116,7 +126,7 @@ const log = t => { const e=$('log'); e.textContent += t+'\n'; e.scrollTop=e.scro
 // Никаких alert(): Chrome умеет глушить их навсегда, и пульт молча ломается.
 function flash(m){ const b=$('banner'); b.textContent=m; b.classList.remove('hidden');
   clearTimeout(flash._t); flash._t=setTimeout(()=>b.classList.add('hidden'), 7000); }
-const store=(k,v)=>{ try{ localStorage.setItem(k,v); }catch{} };
+const store=(k,v)=>{ try{ LS.set(k,v); }catch{} };
 
 let conv=null, connecting=false, speaking=false, stopping=false;
 let keepTimer=null, clip=null, reconnectTimer=null, tries=0;
@@ -131,13 +141,13 @@ function expectReply(){ awaiting=true; tailDone=false; clearTimeout(awaitTimer);
 // Agent ID можно передать ссылкой: ?agent=agent_...
 const SVOJ_AGENT='agent_5701kyjg1ncjeke81xe5kskkh9yz';   // Ludwig — ЭФИР
 const q=new URLSearchParams(location.search);
-$('agentId').value = q.get('agent') || localStorage.getItem('agentId') || SVOJ_AGENT;
-$('apiKey').value  = localStorage.getItem('xiKey') || '';
+$('agentId').value = q.get('agent') || LS.get('agentId') || SVOJ_AGENT;
+$('apiKey').value  = LS.get('xiKey') || '';
 // Запасной текст берём из самой страницы: на новом телефоне или после чистки
 // браузера памяти нет, и раньше окно контекста оказывалось ПУСТЫМ — робот тогда
 // отвечает коротко, как на улице. Теперь в этом случае возвращается заводской текст.
 const ctxPoUmolchaniyu = $('dayCtx').value;
-$('dayCtx').value  = localStorage.getItem('streamCtx') || ctxPoUmolchaniyu;
+$('dayCtx').value  = LS.get('streamCtx') || ctxPoUmolchaniyu;
 
 // ---- КЛИПЫ ----
 // Готовые mp3 в голосе Людвига. Играются мгновенно, агента не трогают,
